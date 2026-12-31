@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ user.username }}{% endblock %}
+{% macro act(name, label, cls='') %}<form method="post" action="{{ url_for('main.person_action', username=user.username, action=name) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="{{ cls }}">{{ label }}</button></form>{% endmacro %}
+{% block main %}
+<div class="person">{{ avatar(user) }}<div><h1>{{ user.username }}</h1>{% if user.banned %}<p class="flash">{{ t('banned') }}</p>{% endif %}<p class="text">{{ user.bio }}</p>
+<p class="meta">{% for c in user.courses %}<a href="{{ url_for('main.course', course_id=c.id) }}">{{ c.name }}</a>{% endfor %}</p></div></div>
+<div class="actions">
+{% if user.id == current_user.id %}<a class="button" href="{{ url_for('main.settings') }}">{{ t('settings') }}</a>
+{% else %}{% if not i_block %}<a class="button primary" href="{{ url_for('main.chat', username=user.username) }}">{{ t('message') }}</a>{{ act('follow', t('unfollow') if follows else t('follow')) }}{% endif %}
+{{ act('block', t('unblock') if i_block else t('block'), 'link') }}{{ report('person', user.id) }}
+{% if current_user.is_moderator and not user.is_moderator %}{{ act('ban', t('unban') if user.banned else t('ban'), 'link') }}{% endif %}{% endif %}</div>
+{% for p in posts %}{{ card(p, can_write=not p.course or p.course in current_user.courses) }}{% endfor %}{% endblock %}

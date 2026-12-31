@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('rules') }}{% endblock %}
+{% block main %}<h1>{{ t('rules') }}</h1><ul>{% for r in rules %}<li>{{ r }}</li>{% endfor %}</ul>{% endblock %}

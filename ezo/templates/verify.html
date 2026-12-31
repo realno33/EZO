@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('verify') }}{% endblock %}
+{% block main %}<section class="narrow"><h1>{{ t('verify') }}</h1><p>{{ t('code_sent') }} <b>{{ current_user.email }}</b></p>
+<form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>{{ t('code') }}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><button class="primary">{{ t('send') }}</button></form>
+<div class="actions"><form method="post" action="{{ url_for('main.resend') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('resend') }}</button></form>
+<form method="post" action="{{ url_for('main.start_over') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('start_over') }}</button></form></div></section>{% endblock %}

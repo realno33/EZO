@@ -1,10 +1,11 @@
-{% extends "base.html" %}{% from "_post.html" import card with context %}
+{% extends "base.html" %}{% from "_post.html" import card, pager with context %}
 {% block title %}{{ course.name }}{% endblock %}
 {% block main %}
 <div class="head"><div><h1>{{ course.name }}</h1><p>{{ course.faculty }}, {{ course.members|length }} {{ t('members') }}</p></div>
 <form method="post" action="{{ url_for('main.membership', course_id=course.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button class="{{ '' if joined else 'primary' }}">{{ t('leave') if joined else t('join') }}</button></form></div>
 {% if joined %}
+<p><a href="{{ url_for('main.partners', course_id=course.id) }}">{{ t('partners') }} →</a></p>
 <details class="panel" {% if not posts and not q and not kind %}open{% endif %}><summary>{{ t('new_post') }}</summary>
 <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label>{{ t('type') }}<select name="kind">{% for k in KINDS %}<option value="{{ k }}">{{ t(k) }}</option>{% endfor %}</select></label>
@@ -20,4 +21,6 @@
 <form class="inline" role="search"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="sort" value="{{ sort }}">
 <input type="search" name="q" value="{{ q }}" aria-label="{{ t('search_posts') }}" placeholder="{{ t('search_posts') }}"><button>{{ t('search') }}</button></form>
 {% for p in posts %}{{ card(p, can_write=joined) }}{% else %}<p class="empty">{{ t('course_empty') }}</p>{% endfor %}
+{{ pager(page, more) }}
+{% if current_user.is_moderator %}<form method="post" action="{{ url_for('main.delete_course', course_id=course.id) }}" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete_course') }}</button></form>{% endif %}
 {% endblock %}

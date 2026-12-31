@@ -1,18 +1,28 @@
-import re
-
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
                    request, send_from_directory, session, url_for)
-from flask_login import current_user, login_required, login_user, logout_user
+from flask_login import current_user, login_required
 from sqlalchemy import or_
-from sqlalchemy.exc import IntegrityError
 
 from . import db
-from .i18n import t
-from .models import (EPHEMERAL_LIFETIME, KINDS, Comment, Course, Post, Report, User,
-                     Vote, now)
-from .services import ALLOWED, delete_posts, extension, purge_expired, save_upload
+from .i18n import RULES, lang, t
+from .models import (EPHEMERAL_LIFETIME, KINDS, Comment, Course, Follow, PartnerAnswer,
+                     PartnerCard, Post, Report, User, Vote, now)
+from .services import (ALLOWED, delete_posts, extension, purge_expired, record, save_upload,
+                       too_many)
 
 bp = Blueprint("main", __name__)
+
+
+PER_PAGE = 30
+BEFORE_VERIFY = {"main.verify", "main.resend", "main.start_over", "main.logout",
+                 "main.set_lang", "main.rules"}
+
+
+@bp.before_request
+def need_verified():
+    if (current_user.is_authenticated and not current_user.verified
+            and request.endpoint not in BEFORE_VERIFY):
+        return redirect(url_for("main.verify"))
 
 
 def field(name):
@@ -34,10 +44,22 @@ def require_member(course):
 
 
 def valid_text(text):
-    if text and len(text) <= 5000:
+    """Check length and slow down anyone flooding the site."""
+    key = f"write:{current_user.id}"
+    if not text or len(text) > 5000:
+        flash(t("err_text"))
+    elif too_many(key, 30, 5):
+        flash(t("err_slow"))
+    else:
+        record(key)
         return True
-    flash(t("err_text"))
     return False
+
+
+def paginate(query):
+    page = max(1, request.args.get("page", 1, type=int))
+    rows = db.session.scalars(query.limit(PER_PAGE + 1).offset((page - 1) * PER_PAGE)).all()
+    return rows[:PER_PAGE], page, len(rows) > PER_PAGE
 
 
 def create_post(course):
@@ -59,64 +81,6 @@ def create_post(course):
     db.session.add(post)
     db.session.commit()
     return True
-
-
-# --- accounts ---
-
-@bp.route("/register", methods=["GET", "POST"])
-def register():
-    if current_user.is_authenticated:
-        return redirect(url_for("main.home"))
-    if request.method == "POST":
-        username, email = field("username"), field("email").lower()
-        password = request.form.get("password", "")
-        domains = current_app.config["ALLOWED_EMAIL_DOMAINS"]
-        error = None
-        if not re.fullmatch(r"[A-Za-z0-9_]{3,30}", username):
-            error = "err_username"
-        elif len(email) > 200 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-            error = "err_email"
-        elif domains and email.rsplit("@", 1)[1] not in domains:
-            error = "err_domain"
-        elif len(password) < 8:
-            error = "err_password"
-        elif db.session.scalar(db.select(User).where(or_(
-                db.func.lower(User.username) == username.lower(), User.email == email))):
-            error = "err_taken"
-        if not error:
-            user = User(username=username, email=email)
-            user.set_password(password)
-            db.session.add(user)
-            try:
-                db.session.commit()
-            except IntegrityError:
-                db.session.rollback()
-                error = "err_taken"
-            else:
-                login_user(user)
-                return redirect(url_for("main.home"))
-        flash(t(error))
-    return render_template("auth.html", mode="register")
-
-
-@bp.route("/login", methods=["GET", "POST"])
-def login():
-    if current_user.is_authenticated:
-        return redirect(url_for("main.home"))
-    if request.method == "POST":
-        user = db.session.scalar(db.select(User).where(
-            db.func.lower(User.username) == field("username").lower()))
-        if user and user.check_password(request.form.get("password", "")):
-            login_user(user)
-            return redirect(url_for("main.home"))
-        flash(t("err_login"))
-    return render_template("auth.html", mode="login")
-
-
-@bp.post("/logout")
-def logout():
-    logout_user()
-    return redirect(url_for("main.login"))
 
 
 @bp.post("/lang/<code>")
@@ -175,9 +139,9 @@ def course(course_id):
                                 Post.file_name.icontains(q, autoescape=True)))
     if sort == "top":
         query = query.order_by(Post.score.desc())
-    posts = db.session.scalars(query.order_by(Post.created_at.desc()).limit(100)).all()
+    posts, page, more = paginate(query.order_by(Post.created_at.desc(), Post.id.desc()))
     return render_template("course.html", course=course, posts=posts, kind=kind,
-                           sort=sort, q=q, joined=course in current_user.courses)
+                           sort=sort, q=q, page=page, more=more, joined=course in current_user.courses)
 
 
 @bp.post("/course/<int:course_id>/membership")
@@ -186,6 +150,12 @@ def membership(course_id):
     course = db.get_or_404(Course, course_id)
     if course in current_user.courses:
         current_user.courses.remove(course)
+        db.session.execute(db.delete(PartnerCard).filter_by(
+            user_id=current_user.id, course_id=course.id))
+        db.session.execute(db.delete(PartnerAnswer).where(
+            PartnerAnswer.course_id == course.id,
+            or_(PartnerAnswer.user_id == current_user.id,
+                PartnerAnswer.other_id == current_user.id)))
     else:
         current_user.courses.append(course)
     db.session.commit()
@@ -198,10 +168,14 @@ def ephemeral():
     if request.method == "POST":
         create_post(None)
         return redirect(url_for("main.ephemeral"))
-    purge_expired()
-    posts = db.session.scalars(db.select(Post).where(Post.expires_at > now())
-                               .order_by(Post.created_at.desc()).limit(100)).all()
-    return render_template("ephemeral.html", posts=posts)
+    query = db.select(Post).where(Post.expires_at > now())
+    following = request.args.get("show") == "following"
+    if following:
+        query = query.where(Post.user_id.in_(
+            db.select(Follow.followed_id).filter_by(follower_id=current_user.id)))
+    posts, page, more = paginate(query.order_by(Post.created_at.desc(), Post.id.desc()))
+    return render_template("ephemeral.html", posts=posts, following=following,
+                           page=page, more=more)
 
 
 # --- posts ---
@@ -268,7 +242,7 @@ def delete_post(post_id):
     if post.user_id != current_user.id and not current_user.is_moderator:
         abort(403)
     course_id = post.course_id
-    delete_posts([post])
+    delete_posts(Post.id == post.id)
     if course_id:
         return redirect(url_for("main.course", course_id=course_id))
     return redirect(url_for("main.ephemeral"))
@@ -281,32 +255,61 @@ def delete_comment(comment_id):
     if comment.user_id != current_user.id and not current_user.is_moderator:
         abort(403)
     comment.deleted, comment.text = True, ""  # keep the row so replies stay in place
+    db.session.execute(db.delete(Report).filter_by(comment_id=comment.id))
     db.session.commit()
     return redirect(url_for("main.post", post_id=comment.post_id))
 
 
-@bp.post("/post/<int:post_id>/report")
+# --- reports and moderation ---
+
+@bp.post("/report/<any(post,comment,person):kind>/<int:item_id>")
 @login_required
-def report(post_id):
-    post = get_post(post_id)
-    if field("reason") and not db.session.get(Report, (current_user.id, post.id)):
-        db.session.add(Report(user_id=current_user.id, post_id=post.id,
-                              reason=field("reason")[:300]))
+def report(kind, item_id):
+    db.get_or_404({"post": Post, "comment": Comment, "person": User}[kind], item_id)
+    about = {f"{kind}_id": item_id, "reporter_id": current_user.id}
+    exists = db.session.scalar(db.select(Report.id).filter_by(**about))
+    if field("reason") and not exists:
+        db.session.add(Report(reason=field("reason")[:300], **about))
         db.session.commit()
     flash(t("reported"))
-    return redirect(url_for("main.post", post_id=post.id))
+    if kind == "post":
+        return redirect(url_for("main.post", post_id=item_id))
+    if kind == "comment":
+        return redirect(url_for("main.post",
+                                post_id=db.session.get(Comment, item_id).post_id))
+    return redirect(url_for("main.profile", username=db.session.get(User, item_id).username))
+
+
+def require_moderator():
+    if not current_user.is_moderator:
+        abort(403)
 
 
 @bp.route("/moderation", methods=["GET", "POST"])
 @login_required
 def moderation():
-    if not current_user.is_moderator:
-        abort(403)
-    if request.method == "POST":  # keep the post, close its reports
+    require_moderator()
+    if request.method == "POST":
         db.session.execute(db.delete(Report).filter_by(
-            post_id=request.form.get("post_id", type=int)))
+            id=request.form.get("report_id", type=int)))
         db.session.commit()
         return redirect(url_for("main.moderation"))
     purge_expired()
-    posts = db.session.scalars(db.select(Post).where(Post.reports.any())).all()
-    return render_template("moderation.html", posts=posts)
+    reports = db.session.scalars(db.select(Report).order_by(Report.created_at)).all()
+    return render_template("moderation.html", reports=reports)
+
+
+@bp.post("/course/<int:course_id>/delete")
+@login_required
+def delete_course(course_id):
+    require_moderator()
+    db.get_or_404(Course, course_id)
+    delete_posts(Post.course_id == course_id)
+    db.session.execute(db.delete(Course).where(Course.id == course_id))
+    db.session.commit()
+    return redirect(url_for("main.home"))
+
+
+@bp.get("/rules")
+def rules():
+    return render_template("rules.html", rules=RULES[0 if lang() == "ka" else 1])

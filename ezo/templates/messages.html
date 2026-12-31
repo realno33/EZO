@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('messages') }}{% endblock %}
+{% block main %}<h1>{{ t('messages') }}</h1>
+{% if chats %}<ul class="courses">{% for m, u in chats %}<li><a class="chatrow" href="{{ url_for('main.chat', username=u.username) }}">{{ avatar(u) }}<b>{{ u.username }}{% if not m.read and m.receiver_id == current_user.id %} <span class="badge">●</span>{% endif %}</b><span class="preview">{{ m.text|truncate(70) }}</span><span class="n">{{ m.created_at|ago }}</span></a></li>{% endfor %}</ul>
+{% else %}<p class="empty">{{ t('no_messages') }}</p>{% endif %}{% endblock %}

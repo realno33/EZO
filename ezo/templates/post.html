@@ -1,13 +1,14 @@
-{% extends "base.html" %}{% from "_post.html" import card with context %}
+{% extends "base.html" %}{% from "_post.html" import card, who, report with context %}
 {% block title %}{{ post.text|truncate(40) }}{% endblock %}{% block body_class %}{{ 'night' if post.expires_at }}{% endblock %}
 {% macro thread(parent, depth) %}
 {% for c in children.get(parent, []) %}
 <div class="comment {{ 'nested' if 0 < depth < 5 }}">
   {% if c.deleted %}<p class="meta">{{ t('deleted') }}</p>{% else %}
-  <p class="meta"><b>{{ c.user.username }}</b> <span>{{ c.created_at|ago }}</span></p><p class="text">{{ c.text }}</p>
+  <p class="meta">{{ who(c.user) }} <span>{{ c.created_at|ago }}</span></p><p class="text">{{ c.text }}</p>
   <div class="actions">
   {% if can_write %}<details><summary>{{ t('reply') }}</summary><form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="parent_id" value="{{ c.id }}"><textarea name="text" rows="2" aria-label="{{ t('reply') }}" required maxlength="5000"></textarea><button>{{ t('send') }}</button></form></details>{% endif %}
-  {% if c.user_id == current_user.id or current_user.is_moderator %}<form method="post" action="{{ url_for('main.delete_comment', comment_id=c.id) }}" onsubmit="return confirm(this.dataset.ask)" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form>{% endif %}
+  {% if c.user_id == current_user.id or current_user.is_moderator %}<form method="post" action="{{ url_for('main.delete_comment', comment_id=c.id) }}" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form>{% endif %}
+  {% if c.user_id != current_user.id %}{{ report('comment', c.id) }}{% endif %}
   </div>{% endif %}
   {{ thread(c.id, depth + 1) }}
 </div>{% endfor %}{% endmacro %}
@@ -15,8 +16,8 @@
 <p><a href="{{ url_for('main.course', course_id=post.course_id) if post.course_id else url_for('main.ephemeral') }}">← {{ post.course.name if post.course else 'Ephemeral' }}</a></p>
 {{ card(post, full=True, can_write=can_write) }}
 <div class="actions">
-{% if post.user_id == current_user.id or current_user.is_moderator %}<form method="post" action="{{ url_for('main.delete_post', post_id=post.id) }}" onsubmit="return confirm(this.dataset.ask)" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form>{% endif %}
-{% if post.user_id != current_user.id %}<details><summary>{{ t('report') }}</summary><form method="post" class="stack" action="{{ url_for('main.report', post_id=post.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>{{ t('reason') }}<input name="reason" required maxlength="300"></label><button>{{ t('send') }}</button></form></details>{% endif %}
+{% if post.user_id == current_user.id or current_user.is_moderator %}<form method="post" action="{{ url_for('main.delete_post', post_id=post.id) }}" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form>{% endif %}
+{% if post.user_id != current_user.id %}{{ report('post', post.id) }}{% endif %}
 </div>
 <h2>{{ post.comment_count }} {{ t('comments') }}</h2>
 {% if can_write %}<form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><textarea name="text" rows="3" aria-label="{{ t('comment') }}" required maxlength="5000"></textarea><button class="primary">{{ t('send') }}</button></form>

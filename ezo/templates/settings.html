@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('settings') }}{% endblock %}
+{% block main %}<h1>{{ t('settings') }}</h1>
+<form method="post" enctype="multipart/form-data" class="panel stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>{{ t('photo') }}<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+<label>{{ t('bio') }}<textarea name="bio" rows="3" maxlength="300">{{ current_user.bio }}</textarea></label><button class="primary">{{ t('save') }}</button></form>
+<h2>{{ t('change_password') }}</h2>
+<form method="post" action="{{ url_for('main.change_password') }}" class="panel stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>{{ t('current_password') }}<input type="password" name="current" autocomplete="current-password" required></label>
+<label>{{ t('password') }}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><button>{{ t('save') }}</button></form>
+<h2>{{ t('delete_account') }}</h2>
+<form method="post" action="{{ url_for('main.delete_account') }}" class="panel stack" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>{{ t('delete_account_note') }}</p>
+<label>{{ t('current_password') }}<input type="password" name="current" autocomplete="current-password" required></label><button>{{ t('delete_account') }}</button></form>{% endblock %}

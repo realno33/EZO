@@ -1,5 +1,6 @@
 """Interface text. Each entry is (Georgian, English)."""
 from flask import session
+from flask_login import current_user
 
 TEXT = {
     "tagline": ("შენი კურსების საერთო ეზო", "The shared courtyard for your courses"),
@@ -42,7 +43,7 @@ TEXT = {
     "delete_sure": ("წავშალოთ? ამას ვერ დააბრუნებ.", "Delete this? It can't be undone."),
     "report": ("დარეპორტება", "Report"), "reason": ("რა არის პრობლემა?", "What's wrong with it?"),
     "reported": ("მადლობა, მოდერატორი ნახავს.", "Thanks, a moderator will look at it."),
-    "moderation": ("მოდერაცია", "Moderation"), "keep": ("დატოვება", "Keep post"),
+    "moderation": ("მოდერაცია", "Moderation"), "close_report": ("რეპორტის დახურვა", "Close report"),
     "no_reports": ("რეპორტები არ არის.", "No open reports."),
     "upvote": ("მოწონება", "Upvote"), "downvote": ("არ მომწონს", "Downvote"),
     "left": ("დარჩა", "left"), "h": ("სთ", "h"), "m": ("წთ", "m"), "d": ("დღე", "d"),
@@ -62,7 +63,72 @@ TEXT = {
     "err_413": ("ფაილი 20 MB-ზე დიდია.", "That file is over 20 MB."),
     "err_csrf": ("გვერდს ვადა გაუვიდა. დაბრუნდი და სცადე თავიდან.",
                  "The page expired. Go back and try again."),
+    "messages": ("მიმოწერა", "Messages"), "replies": ("პასუხები", "Replies"),
+    "no_messages": ("ჯერ არავისთან გაქვს მიმოწერა. გახსენი ვინმეს პროფილი და მისწერე.",
+                    "No conversations yet. Open someone's profile to write to them."),
+    "no_replies": ("ახალი პასუხები აქ გამოჩნდება.", "Replies to your posts and comments show up here."),
+    "message": ("მიწერა", "Message"), "blocked_note": ("ამ ადამიანთან მიმოწერა შეუძლებელია.",
+                                                        "You can't message this person."),
+    "follow": ("გამოწერა", "Follow"), "unfollow": ("გამოწერის გაუქმება", "Unfollow"),
+    "following": ("გამოწერილები", "Following"), "everyone": ("ყველა", "Everyone"),
+    "block": ("დაბლოკვა", "Block"), "unblock": ("განბლოკვა", "Unblock"),
+    "ban": ("ანგარიშის შეჩერება", "Suspend account"), "unban": ("ანგარიშის აღდგენა", "Restore account"),
+    "banned": ("ანგარიში შეჩერებულია", "Account suspended"),
+    "settings": ("პარამეტრები", "Settings"), "profile": ("პროფილი", "Profile"),
+    "bio": ("შენს შესახებ", "About you"), "photo": ("ფოტო", "Photo"),
+    "save": ("შენახვა", "Save"), "saved": ("შენახულია.", "Saved."),
+    "change_password": ("პაროლის შეცვლა", "Change password"),
+    "current_password": ("ახლანდელი პაროლი", "Current password"),
+    "delete_account": ("ანგარიშის წაშლა", "Delete account"),
+    "delete_account_note": ("წაიშლება შენი პოსტები, ფაილები, კომენტარების ტექსტი და შეტყობინებები, მათ შორის მიმღებებთანაც.",
+                            "This deletes your posts, files, comment text and messages, including for the people you wrote to."),
+    "partners": ("სასწავლო პარტნიორი", "Study partners"),
+    "partners_intro": ("მოძებნე ვინმე, ვისთან ერთადაც იმეცადინებ. თუ ორივე თანახმაა, შეგიძლიათ მიწერა.",
+                       "Find someone to study with. If you both say yes, it's a match."),
+    "good_at": ("რა გამოგდის კარგად?", "What are you good at?"),
+    "needs": ("რაში გჭირდება დახმარება?", "What do you need help with?"),
+    "free": ("როდის გცალია?", "When are you free?"),
+    "l_good_at": ("კარგად გამოსდის", "Good at"), "l_needs": ("სჭირდება დახმარება", "Needs help with"),
+    "l_free": ("სცალია", "Free"),
+    "yes": ("ვიმეცადინოთ", "Study together"), "pass": ("გამოტოვება", "Pass"),
+    "matches": ("შენი პარტნიორები", "Your matches"),
+    "matched": ("დაემთხვა! მისწერე და შეთანხმდით.", "It's a match! Send a message and pick a time."),
+    "no_cards": ("ჯერ სხვა არავინაა. შემოიხედე მოგვიანებით.", "Nobody new right now. Check back later."),
+    "again": ("გამოტოვებულების თავიდან ნახვა", "Show the ones I passed again"),
+    "my_card": ("ჩემი ბარათი", "My card"), "stop_looking": ("აღარ ვეძებ", "Stop looking"),
+    "verify": ("დაადასტურე ელფოსტა", "Confirm your email"),
+    "code_sent": ("6-ნიშნა კოდი გამოგზავნილია:", "We sent a 6-digit code to"),
+    "code": ("კოდი", "Code"), "resend": ("ახალი კოდი", "Send a new code"),
+    "start_over": ("სხვა მისამართით რეგისტრაცია", "Use a different address"),
+    "forgot": ("დაგავიწყდა პაროლი?", "Forgot your password?"),
+    "reset": ("ახალი პაროლი", "New password"),
+    "reset_sent": ("თუ ეს ანგარიში არსებობს, კოდი ელფოსტაზე მოგივა.",
+                   "If that account exists, a code is on its way."),
+    "reset_done": ("პაროლი შეიცვალა. შედი ხელახლა.", "Password changed. Log in with the new one."),
+    "err_code": ("კოდი არასწორია ან ვადა გაუვიდა.", "That code is wrong or has expired."),
+    "err_slow": ("ძალიან ბევრი მცდელობა. ცოტა ხანში სცადე.", "Too many tries. Wait a little and try again."),
+    "err_photo": ("გამოიყენე JPG, PNG ან WEBP სურათი.", "Use a JPG, PNG or WEBP image."),
+    "older": ("ძველები", "Older"), "newer": ("ახლები", "Newer"),
+    "delete_course": ("კურსის წაშლა", "Delete course"),
+    "rules": ("წესები და მონაცემები", "Rules and data"),
 }
+RULES = (
+    ["არ დაჩაგრო და არ დაამცირო სხვები.",
+     "ატვირთე მხოლოდ ის საგამოცდო მასალა, რომელიც ლექტორმა გაასაჯაროვა.",
+     "არ გამოაქვეყნო სხვისი პირადი ინფორმაცია.",
+     "თუ რამე არღვევს წესებს, დაარეპორტე. მოდერატორს შეუძლია პოსტის წაშლა ან ანგარიშის შეჩერება.",
+     "ვინახავთ მომხმარებლის სახელს, ელფოსტას, დაშიფრულ პაროლს და იმას, რასაც აქვეყნებ ან წერ.",
+     "სერვერის ადმინისტრატორს ტექნიკურად შეუძლია შეტყობინებების ნახვა.",
+     "შესვლის წარუმატებელი მცდელობები IP მისამართთან ერთად ინახება დაახლოებით ერთი დღე.",
+     "ანგარიშის წაშლა ნებისმიერ დროს შეგიძლია პარამეტრებიდან."],
+    ["Don't bully or humiliate people.",
+     "Only upload exam material the lecturer has released.",
+     "Don't post other people's private information.",
+     "Report anything that breaks the rules. Moderators can delete posts and suspend accounts.",
+     "We store your username, email, hashed password, and whatever you post or write.",
+     "Whoever runs the server could technically read messages.",
+     "Failed logins are kept with the IP address for about a day.",
+     "You can delete your account at any time in Settings."])
 
 
 def lang():
@@ -93,3 +159,10 @@ def init_app(app):
     @app.context_processor
     def inject():
         return {"t": t, "lang": lang(), "KINDS": KINDS}
+
+    @app.context_processor
+    def counts():
+        if not (current_user.is_authenticated and current_user.verified):
+            return {}
+        from .people import new_replies, unread
+        return {"unread": unread(), "new_replies": new_replies()}

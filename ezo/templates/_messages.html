@@ -1,0 +1,2 @@
+{% for m in rows %}<div class="msg {{ 'mine' if m.sender_id == current_user.id }}" data-id="{{ m.id }}"><p class="text">{{ m.text }}</p><small>{{ m.created_at|ago }}</small></div>
+{% endfor %}

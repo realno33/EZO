@@ -1,3 +1,7 @@
+{% macro who(user) %}{% if user %}<a class="who" href="{{ url_for('main.profile', username=user.username) }}">{{ user.username }}</a>{% endif %}{% endmacro %}
+{% macro avatar(user) %}{% if user.avatar_key %}<img class="avatar" alt="" src="{{ url_for('main.photo', username=user.username, v=user.avatar_key[:8]) }}">{% else %}<span class="avatar" aria-hidden="true">{{ user.username[0]|upper }}</span>{% endif %}{% endmacro %}
+{% macro report(kind, id) %}<details><summary>{{ t('report') }}</summary><form method="post" class="stack" action="{{ url_for('main.report', kind=kind, item_id=id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>{{ t('reason') }}<input name="reason" required maxlength="300"></label><button>{{ t('send') }}</button></form></details>{% endmacro %}
+{% macro pager(page, more) %}{% if page > 1 or more %}{% set args = request.args.to_dict() %}<nav class="pager">{% if page > 1 %}<a href="?{{ dict(args, page=page-1)|urlencode }}">← {{ t('newer') }}</a>{% endif %}{% if more %}<a href="?{{ dict(args, page=page+1)|urlencode }}">{{ t('older') }} →</a>{% endif %}</nav>{% endif %}{% endmacro %}
 {% macro card(post, full=False, can_write=True) %}
 {% set mine = post.vote_of(current_user) %}
 <article class="post" id="p{{ post.id }}">
@@ -9,7 +13,7 @@
     <button name="value" value="-1" aria-label="{{ t('downvote') }}" aria-pressed="{{ 'true' if mine == -1 else 'false' }}" {{ '' if can_write else 'disabled' }}>▼</button>
   </form>
   <div class="body">
-    <p class="meta"><b>{{ post.user.username }}</b> <span>{{ post.created_at|ago }}</span>
+    <p class="meta">{{ who(post.user) }} <span>{{ post.created_at|ago }}</span>
       {% if post.course_id %}<span class="tag {{ post.kind }}">{{ t(post.kind) }}</span>{% endif %}</p>
     <p class="text">{{ post.text }}</p>
     {% if post.file_key %}<a class="file" href="{{ url_for('main.download', post_id=post.id) }}">↓ {{ post.file_name }}</a>{% endif %}

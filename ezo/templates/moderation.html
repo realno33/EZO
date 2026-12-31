@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% from "_post.html" import card with context %}
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
 {% block title %}{{ t('moderation') }}{% endblock %}
 {% block main %}<h1>{{ t('moderation') }}</h1>
-{% for p in posts %}{{ card(p, can_write=False) }}
-<ul class="reports">{% for r in p.reports %}<li><b>{{ r.user.username }}</b>: {{ r.reason }}</li>{% endfor %}</ul>
-<div class="actions"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="post_id" value="{{ p.id }}"><button>{{ t('keep') }}</button></form>
-<form method="post" action="{{ url_for('main.delete_post', post_id=p.id) }}" onsubmit="return confirm(this.dataset.ask)" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form></div>
+{% for r in reports %}<div class="panel"><p><b>{{ r.reporter.username }}</b>: {{ r.reason }}</p>
+{% if r.post %}{{ card(r.post, can_write=False) }}{% elif r.comment %}<p class="meta">{{ who(r.comment.user) }}</p><p class="text">{{ r.comment.text }}</p><p><a href="{{ url_for('main.post', post_id=r.comment.post_id) }}">{{ t('comment') }} →</a></p>{% else %}<p>{{ t('profile') }}: {{ who(r.person) }}</p>{% endif %}
+<div class="actions"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="report_id" value="{{ r.id }}"><button>{{ t('close_report') }}</button></form>
+{% if not r.person %}<form method="post" action="{{ url_for('main.delete_post', post_id=r.post_id) if r.post else url_for('main.delete_comment', comment_id=r.comment_id) }}" data-ask="{{ t('delete_sure') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('delete') }}</button></form>{% endif %}</div></div>
 {% else %}<p class="empty">{{ t('no_reports') }}</p>{% endfor %}{% endblock %}

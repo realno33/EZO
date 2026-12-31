@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('partners') }}{% endblock %}
+{% macro facts(c) %}<dl><dt>{{ t('l_good_at') }}</dt><dd>{{ c.good_at }}</dd><dt>{{ t('l_needs') }}</dt><dd>{{ c.needs }}</dd><dt>{{ t('l_free') }}</dt><dd>{{ c.free }}</dd></dl>{% endmacro %}
+{% block main %}<p><a href="{{ url_for('main.course', course_id=course.id) }}">← {{ course.name }}</a></p>
+<h1>{{ t('partners') }}</h1><p>{{ t('partners_intro') }}</p>
+{% if card %}
+{% if next %}<div class="panel match"><div class="person">{{ avatar(next.user) }}<h2>{{ who(next.user) }}</h2></div>{{ facts(next) }}
+<form method="post" class="choice" action="{{ url_for('main.partner_answer', course_id=course.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ next.user_id }}"><button name="answer" value="pass">{{ t('pass') }}</button><button name="answer" value="yes" class="primary">{{ t('yes') }}</button></form></div>
+{% else %}<p class="empty">{{ t('no_cards') }}</p><form method="post" action="{{ url_for('main.partner_reset', course_id=course.id, action='again') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('again') }}</button></form>{% endif %}
+{% if matches %}<h2>{{ t('matches') }}</h2>{% for m in matches %}<div class="panel"><div class="head"><h3>{{ who(m.user) }}</h3><a class="button primary" href="{{ url_for('main.chat', username=m.user.username) }}">{{ t('message') }}</a></div>{{ facts(m) }}</div>{% endfor %}{% endif %}
+{% endif %}
+<details class="panel" {% if not card %}open{% endif %}><summary>{{ t('my_card') }}</summary><form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% for k in ('good_at','needs','free') %}<label>{{ t(k) }}<input name="{{ k }}" maxlength="200" required value="{{ card[k] if card else '' }}"></label>{% endfor %}<button class="primary">{{ t('save') }}</button></form>
+{% if card %}<form method="post" action="{{ url_for('main.partner_reset', course_id=course.id, action='stop') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">{{ t('stop_looking') }}</button></form>{% endif %}</details>{% endblock %}

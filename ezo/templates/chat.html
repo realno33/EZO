@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ user.username }}{% endblock %}
+{% block main %}<p><a href="{{ url_for('main.messages') }}">← {{ t('messages') }}</a></p><h1>{{ who(user) }}</h1>
+<div id="thread" aria-live="polite">{% include "_messages.html" %}</div><span id="end"></span>
+{% if closed %}<p class="flash">{{ t('blocked_note') }}</p>{% else %}<form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="text" aria-label="{{ t('message') }}" maxlength="5000" autocomplete="off" required autofocus><button class="primary">{{ t('send') }}</button></form>{% endif %}{% endblock %}

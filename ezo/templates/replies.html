@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "_post.html" import card, who, avatar, report with context %}
+{% block title %}{{ t('replies') }}{% endblock %}
+{% block main %}<h1>{{ t('replies') }}</h1>
+{% for c in rows %}<article class="post"><div class="body"><p class="meta">{{ who(c.user) }} <span>{{ c.created_at|ago }}</span>{% if c.created_at > seen %}<span class="badge">{{ t('new') }}</span>{% endif %}</p><p class="text">{{ c.text }}</p><p class="meta"><a href="{{ url_for('main.post', post_id=c.post_id) }}">{{ c.post.text|truncate(60) }}</a></p></div></article>
+{% else %}<p class="empty">{{ t('no_replies') }}</p>{% endfor %}{% endblock %}

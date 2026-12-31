@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% macro row(c) %}<li><a href="{{ url_for('main.course', course_id=c.id) }}"><b>{{ c.name }}</b><span>{{ c.faculty }}</span><span class="n">{{ c.members|length }} {{ t('members') }}</span></a></li>{% endmacro %}
+{% block main %}
+{% if not q %}
+<h1>{{ t('my_courses') }}</h1>
+{% if current_user.courses %}<ul class="courses mine">{% for c in current_user.courses %}{{ row(c) }}{% endfor %}</ul>
+{% else %}<p class="empty">{{ t('no_courses') }}</p>{% endif %}
+{% endif %}
+<h2>{{ t('all_courses') }}</h2>
+<form class="inline" role="search"><input type="search" name="q" value="{{ q }}" aria-label="{{ t('search_courses') }}" placeholder="{{ t('search_courses') }}"><button>{{ t('search') }}</button></form>
+{% if courses %}<ul class="courses">{% for c in courses %}{{ row(c) }}{% endfor %}</ul>{% else %}<p class="empty">{{ t('none_found') }}</p>{% endif %}
+<details class="panel"><summary>{{ t('add_course') }}</summary>
+<form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>{{ t('course_name') }}<input name="name" required maxlength="80"></label>
+<label>{{ t('faculty') }}<input name="faculty" required maxlength="80"></label>
+<button class="primary">{{ t('add_course') }}</button></form></details>
+{% endblock %}

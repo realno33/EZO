@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t(mode) }}{% endblock %}
+{% block main %}
+<section class="auth">
+  <div><h1>{{ t('tagline') }}</h1><p>{{ t('intro') }}</p></div>
+  <form method="post" class="panel stack">
+    <h2>{{ t(mode) }}</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ t('username') }}<input name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required maxlength="30"></label>
+    {% if mode == 'register' %}
+    <label>{{ t('email') }}<input type="email" name="email" value="{{ request.form.get('email','') }}" autocomplete="email" required></label>
+    <label>{{ t('password') }}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    {% else %}
+    <label>{{ t('password_short') }}<input type="password" name="password" autocomplete="current-password" required></label>
+    {% endif %}
+    <button class="primary">{{ t(mode) }}</button>
+    {% if mode == 'login' %}<p>{{ t('new_here') }} <a href="{{ url_for('main.register') }}">{{ t('register') }}</a></p>
+    {% else %}<p>{{ t('have_account') }} <a href="{{ url_for('main.login') }}">{{ t('login') }}</a></p>{% endif %}
+  </form>
+</section>
+{% endblock %}

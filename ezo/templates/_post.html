@@ -1,0 +1,25 @@
+{% macro card(post, full=False, can_write=True) %}
+{% set mine = post.vote_of(current_user) %}
+<article class="post" id="p{{ post.id }}">
+  <form class="votes" method="post" action="{{ url_for('main.vote', post_id=post.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if full %}<input type="hidden" name="from" value="post">{% endif %}
+    <button name="value" value="1" aria-label="{{ t('upvote') }}" aria-pressed="{{ 'true' if mine == 1 else 'false' }}" {{ '' if can_write else 'disabled' }}>▲</button>
+    <b>{{ post.score }}</b>
+    <button name="value" value="-1" aria-label="{{ t('downvote') }}" aria-pressed="{{ 'true' if mine == -1 else 'false' }}" {{ '' if can_write else 'disabled' }}>▼</button>
+  </form>
+  <div class="body">
+    <p class="meta"><b>{{ post.user.username }}</b> <span>{{ post.created_at|ago }}</span>
+      {% if post.course_id %}<span class="tag {{ post.kind }}">{{ t(post.kind) }}</span>{% endif %}</p>
+    <p class="text">{{ post.text }}</p>
+    {% if post.file_key %}<a class="file" href="{{ url_for('main.download', post_id=post.id) }}">↓ {{ post.file_name }}</a>{% endif %}
+    {% if post.expires_at %}
+    <div class="life"><i style="width:{{ post.percent_left }}%"></i></div>
+    {% endif %}
+    <p class="meta">
+      {% if not full %}<a href="{{ url_for('main.post', post_id=post.id) }}">{{ post.comment_count }} {{ t('comments') }}</a>{% endif %}
+      {% if post.expires_at %}<span>{{ post.minutes_left // 60 }} {{ t('h') }} {{ post.minutes_left % 60 }} {{ t('m') }} {{ t('left') }}</span>{% endif %}
+    </p>
+  </div>
+</article>
+{% endmacro %}

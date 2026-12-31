@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "_post.html" import card with context %}
+{% block title %}Ephemeral{% endblock %}{% block body_class %}night{% endblock %}
+{% block main %}
+<h1>Ephemeral</h1><p>{{ t('ephemeral_note') }}</p>
+<form method="post" enctype="multipart/form-data" class="panel stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>{{ t('write') }}<textarea name="text" rows="2" required maxlength="5000"></textarea></label>
+<label>{{ t('attach') }}<input type="file" name="file"></label><button class="primary">{{ t('publish') }}</button></form>
+{% for p in posts %}{{ card(p) }}{% else %}<p class="empty">{{ t('ephemeral_empty') }}</p>{% endfor %}
+{% endblock %}

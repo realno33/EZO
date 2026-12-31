@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t('courses') }}{% endblock %} · ეზო</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+<header class="bar"><div class="wrap">
+  <a class="logo" href="{{ url_for('main.home') }}">ეზო</a>
+  {% if current_user.is_authenticated %}
+  <nav>
+    <a href="{{ url_for('main.home') }}" {% if request.endpoint in ('main.home','main.course') %}aria-current="page"{% endif %}>{{ t('courses') }}</a>
+    <a href="{{ url_for('main.ephemeral') }}" {% if request.endpoint == 'main.ephemeral' %}aria-current="page"{% endif %}>Ephemeral</a>
+    {% if current_user.is_moderator %}<a href="{{ url_for('main.moderation') }}">{{ t('moderation') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  <div class="right">
+    <form method="post" action="{{ url_for('main.set_lang', code='en' if lang == 'ka' else 'ka') }}">
+      {{ csrf() }}<input type="hidden" name="path" value="{{ request.full_path if request.query_string else request.path }}">
+      <button class="link">{{ 'English' if lang == 'ka' else 'ქართული' }}</button></form>
+    {% if current_user.is_authenticated %}
+    <form method="post" action="{{ url_for('main.logout') }}">{{ csrf() }}<button class="link">{{ t('logout') }}</button></form>
+    {% endif %}
+  </div>
+</div></header>
+<main class="wrap">
+{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+{% block main %}{% endblock %}
+</main>
+</body></html>

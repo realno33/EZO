@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_post.html" import card with context %}
+{% block title %}{{ course.name }}{% endblock %}
+{% block main %}
+<div class="head"><div><h1>{{ course.name }}</h1><p>{{ course.faculty }}, {{ course.members|length }} {{ t('members') }}</p></div>
+<form method="post" action="{{ url_for('main.membership', course_id=course.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="{{ '' if joined else 'primary' }}">{{ t('leave') if joined else t('join') }}</button></form></div>
+{% if joined %}
+<details class="panel" {% if not posts and not q and not kind %}open{% endif %}><summary>{{ t('new_post') }}</summary>
+<form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>{{ t('type') }}<select name="kind">{% for k in KINDS %}<option value="{{ k }}">{{ t(k) }}</option>{% endfor %}</select></label>
+<label>{{ t('write') }}<textarea name="text" rows="4" required maxlength="5000"></textarea></label>
+<label>{{ t('attach') }}<input type="file" name="file"></label>
+<p class="hint">{{ t('exam_rule') }}</p>
+<button class="primary">{{ t('publish') }}</button></form></details>
+{% else %}<p class="flash">{{ t('join_to_post') }}</p>{% endif %}
+<div class="filters">
+  <div>{% for k in ('',) + KINDS %}<a href="{{ url_for('main.course', course_id=course.id, kind=k or None, sort=sort, q=q or None) }}" {% if k == kind %}aria-current="true"{% endif %}>{{ t(k or 'all') }}</a>{% endfor %}</div>
+  <div>{% for s in ('new','top') %}<a href="{{ url_for('main.course', course_id=course.id, kind=kind or None, sort=s, q=q or None) }}" {% if s == sort %}aria-current="true"{% endif %}>{{ t(s) }}</a>{% endfor %}</div>
+</div>
+<form class="inline" role="search"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="sort" value="{{ sort }}">
+<input type="search" name="q" value="{{ q }}" aria-label="{{ t('search_posts') }}" placeholder="{{ t('search_posts') }}"><button>{{ t('search') }}</button></form>
+{% for p in posts %}{{ card(p, can_write=joined) }}{% else %}<p class="empty">{{ t('course_empty') }}</p>{% endfor %}
+{% endblock %}
